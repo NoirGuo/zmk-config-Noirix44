@@ -20,8 +20,16 @@ jobs:
           west update --narrow
           west zephyr-export
 
-      - name: Build every target in build.yaml
-        run: west zmk-build --build-yaml build.yaml -d ./build -q
+      # One target at a time: every configure runs `west patch clean/apply` on
+      # the shared nrf/ (sdk-nrf) checkout via the ESB module, so parallel
+      # targets race on that tree and fail with missing/half-applied patches.
+      - name: Build every target in build.yaml (serial)
+        run: |
+          set -e
+          for a in noirix44_dongle_esb noirix44_left_esb noirix44_right_esb settings_reset_nrfmicro settings_reset_nice_nano; do
+            echo "=== building $a ==="
+            west zmk-build --build-yaml build.yaml --artifact "$a" -d ./build -q
+          done
 
       # Surface the failing cmake/compiler output as check-run annotations so it
       # is readable without downloading the raw job log.
