@@ -23,6 +23,26 @@ jobs:
       - name: Build every target in build.yaml
         run: west zmk-build --build-yaml build.yaml -d ./build -q
 
+      # Surface the failing cmake/compiler output as check-run annotations so it
+      # is readable without downloading the raw job log.
+      - name: Publish build failure annotations
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import urllib.parse
+
+          logs = sorted(Path("build").glob("*/stdout_and_stderr.log"))
+          if not logs:
+              print("::error title=build::no build/*/stdout_and_stderr.log produced")
+          for f in logs:
+              lines = [l for l in f.read_text(errors="replace").splitlines() if l.strip()]
+              if not lines:
+                  continue
+              msg = urllib.parse.quote("\n".join(lines[-25:]), safe="")
+              print(f"::error title={f}::{msg}")
+          PY
+
       - name: Check ESB configuration of the built images
         run: |
           set -eu
