@@ -61,9 +61,12 @@ jobs:
               annotate("build", "no build/*/stdout_and_stderr.log produced")
           for f in logs:
               lines = [l for l in f.read_text(errors="replace").splitlines() if l.strip()]
-              if not lines:
+              # Drop the very long compiler command lines so the diagnostic
+              # text fits inside a check-run annotation.
+              short = [l for l in lines if len(l) <= 400]
+              if not short:
                   continue
-              annotate(str(f), "\n".join(lines[-25:]))
+              annotate(str(f), "\n".join(short[-30:]))
 
           # Diagnostics for the generated module Kconfig index (sorted Kconfig).
           for f in sorted(Path("build").glob("*/Kconfig/Kconfig.modules")):
