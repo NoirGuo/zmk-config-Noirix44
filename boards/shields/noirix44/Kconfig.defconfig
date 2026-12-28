@@ -11,9 +11,22 @@ config ZMK_SPLIT_ROLE_CENTRAL
 
 endif
 
-if SHIELD_NOIRIX44_LEFT || SHIELD_NOIRIX44_RIGHT
+if SHIELD_NOIRIX44_LEFT || SHIELD_NOIRIX44_RIGHT || SHIELD_NOIRIX44_LEFT_SLOT_A
 
 config ZMK_SPLIT
+    default y
+
+endif
+
+if SHIELD_NOIRIX44_HOST
+
+config ZMK_KEYBOARD_NAME
+    default "Noirix44"
+
+config ZMK_SPLIT
+    default y
+
+config ZMK_SPLIT_ROLE_CENTRAL
     default y
 
 endif

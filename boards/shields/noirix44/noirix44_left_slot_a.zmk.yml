@@ -1,0 +1,7 @@
+file_format: "1"
+id: noirix44_left_slot_a
+name: noirix44 left (slot A)
+type: shield
+requires: [nrfmicro]
+features:
+  - keys

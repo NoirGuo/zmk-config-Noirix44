@@ -1,0 +1,52 @@
+/*
+ * Noirix44 left half, slot B: standalone host.
+ * Own kscan for the left matrix, ESB central that receives the right half on
+ * pipe 1 (prefix 0xB7), USB HID output. Its own base address keeps it apart
+ * from the dongle; the right half retargets to it when the dongle is gone.
+ *
+ * Linked at 0x67000 (512 KiB); own NVS at 0xE7000 (16 KiB).
+ */
+#include "noirix44.dtsi"
+#include "noirix44_esb.dtsi"
+
+&noirix44_esb_link {
+	base-address = [D3 5A 8E 27];
+};
+
+/ {
+	chosen {
+		zmk,kscan = &kscan0;
+	};
+
+	kscan0: kscan {
+		compatible = "zmk,kscan-gpio-matrix";
+		label = "KSCAN";
+		wakeup-source;
+		diode-direction = "col2row";
+	};
+};
+
+&kscan0 {
+	row-gpios
+		= <&gpio0 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		, <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		, <&gpio0 9 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		, <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		;
+	col-gpios
+		= <&gpio0 10 GPIO_ACTIVE_HIGH>
+		, <&gpio1 6 GPIO_ACTIVE_HIGH>
+		, <&gpio0 29 GPIO_ACTIVE_HIGH>
+		, <&gpio0 8 GPIO_ACTIVE_HIGH>
+		, <&gpio0 6 GPIO_ACTIVE_HIGH>
+		, <&gpio0 31 GPIO_ACTIVE_HIGH>
+		;
+};
+
+&code_partition {
+	reg = <0x00067000 0x00080000>;
+};
+
+&storage_partition {
+	reg = <0x000e7000 0x00004000>;
+};

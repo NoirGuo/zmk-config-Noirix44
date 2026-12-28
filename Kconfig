@@ -1,0 +1,13 @@
+config NOIRIX44_DUAL_MODE
+    bool "Noirix44 left dual-image mode switch (2-key chord)"
+    default n
+
+config NOIRIX44_DUAL_TARGET
+    int "Mode the chord switches to (0 = dongle peripheral, 1 = standalone host)"
+    range 0 1
+    default 0
+    depends on NOIRIX44_DUAL_MODE
+
+config NOIRIX44_ESB_RETARGET
+    bool "Noirix44 right half: switch ESB target base address between dongle and left host"
+    default n

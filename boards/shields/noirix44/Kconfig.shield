@@ -7,3 +7,8 @@ config SHIELD_NOIRIX44_LEFT
 config SHIELD_NOIRIX44_RIGHT
     def_bool $(shields_list_contains,noirix44_right)
 
+config SHIELD_NOIRIX44_LEFT_SLOT_A
+    def_bool $(shields_list_contains,noirix44_left_slot_a)
+
+config SHIELD_NOIRIX44_HOST
+    def_bool $(shields_list_contains,noirix44_host)

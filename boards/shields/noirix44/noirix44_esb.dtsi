@@ -8,7 +8,7 @@
  * from the reference velvet configuration so both can run side by side.
  */
 / {
-    esb_link {
+    noirix44_esb_link: esb_link {
         compatible = "zmk,split-esb";
         base-address = [C4 7E 91 3A];
         hop-channels = [48 49 4A 4B 4C 4D 4E 4F 50 52];

@@ -31,6 +31,12 @@ jobs:
           [ "$ok" = 1 ]
           west zephyr-export
 
+      - name: Patch ZMK and ESB module hooks
+        run: |
+          set -e
+          python3 scripts/patch_esb_module.py dependencies/zmk-feature-split-esb
+          python3 scripts/patch_zmk.py dependencies/zmk/app
+
       # One target at a time: every configure runs `west patch clean/apply` on
       # the shared nrf/ (sdk-nrf) checkout via the ESB module, so parallel
       # targets race on that tree and fail with missing/half-applied patches.
@@ -38,13 +44,35 @@ jobs:
         timeout-minutes: 30
         run: |
           set -e
-          for a in noirix44_dongle_esb noirix44_left_esb noirix44_right_esb settings_reset_nrfmicro settings_reset_nice_nano; do
+          for a in noirix44_dongle_esb noirix44_left_slot_a noirix44_left_host noirix44_right_esb settings_reset_nrfmicro settings_reset_nice_nano; do
             echo "=== building $a ==="
             west zmk-build --build-yaml build.yaml --artifact "$a" -d ./build -q
           done
 
-      # Surface the failing cmake/compiler output as check-run annotations so it
-      # is readable without downloading the raw job log.
+      - name: Build dual-image selector and package left half
+        run: |
+          set -e
+          mkdir -p firmware
+          GCC="$(command -v arm-zephyr-eabi-gcc || ls /opt/zephyr-sdk-*/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc | head -n1)"
+          OBJCOPY="$(command -v arm-zephyr-eabi-objcopy || ls /opt/zephyr-sdk-*/arm-zephyr-eabi/bin/arm-zephyr-eabi-objcopy | head -n1)"
+          if ! "$GCC" -std=c11 -Os -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin \
+              -fno-stack-protector -ffunction-sections -fdata-sections -nostdlib -Wall -Wextra -Werror \
+              -Wl,--gc-sections -Wl,-Map,build/selector.map -T dual/selector.ld dual/selector.c \
+              -o build/selector.elf > build/selector.log 2>&1; then
+            cat build/selector.log
+            exit 1
+          fi
+          "$OBJCOPY" -O binary build/selector.elf build/selector.bin
+          if ! python3 dual/package.py build/selector.bin build/noirix44_left_slot_a/zephyr/zmk.uf2 \
+              build/noirix44_left_host/zephyr/zmk.uf2 firmware/noirix44_left_dual.uf2 \
+              > build/package.log 2>&1; then
+            cat build/package.log
+            exit 1
+          fi
+          cat build/package.log
+
+      # Surface the failing cmake/compiler/packager output as check-run
+      # annotations so it is readable without downloading the raw job log.
       - name: Publish build failure annotations
         if: failure()
         run: |
@@ -57,8 +85,10 @@ jobs:
               print(f"::error title={title}::{msg}")
 
           logs = sorted(Path("build").glob("*/stdout_and_stderr.log"))
+          extra = [Path("build/selector.log"), Path("build/package.log")]
+          logs = [f for f in logs + extra if f.exists()]
           if not logs:
-              annotate("build", "no build/*/stdout_and_stderr.log produced")
+              annotate("build", "no build logs produced")
           for f in logs:
               lines = [l for l in f.read_text(errors="replace").splitlines() if l.strip()]
               # Drop the very long compiler command lines so the diagnostic
@@ -67,30 +97,12 @@ jobs:
               if not short:
                   continue
               annotate(str(f), "\n".join(short[-30:]))
-
-          # Diagnostics for the generated module Kconfig index (sorted Kconfig).
-          for f in sorted(Path("build").glob("*/Kconfig/Kconfig.modules")):
-              lines = f.read_text(errors="replace").splitlines()
-              lo = max(0, 295)
-              hi = min(len(lines), 325)
-              body = "\n".join(f"{i+1}: {lines[i]}" for i in range(lo, hi))
-              annotate(f"{f} around line 311", body)
-              break
-          PY
-          (west list -f '{name} {path}' 2>/dev/null || true) | sort > /tmp/modules.txt
-          python3 - <<'PY'
-          from pathlib import Path
-          import urllib.parse
-          p = Path("/tmp/modules.txt")
-          if p.exists():
-              msg = urllib.parse.quote(p.read_text()[:3000], safe="")
-              print(f"::error title=west projects::{msg}")
           PY
 
       - name: Check ESB configuration of the built images
         run: |
           set -eu
-          for d in noirix44_dongle_esb noirix44_left_esb noirix44_right_esb; do
+          for d in noirix44_dongle_esb noirix44_left_slot_a noirix44_left_host noirix44_right_esb; do
             cfg="build/$d/zephyr/.config"
             test -f "$cfg"
             grep -qx 'CONFIG_ZMK_SPLIT_ESB=y' "$cfg"
@@ -99,21 +111,47 @@ jobs:
             grep -q 'zmk,split-esb' "build/$d/zephyr/zephyr.dts"
           done
           grep -qx 'CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y' build/noirix44_dongle_esb/zephyr/.config
-          grep -qx 'CONFIG_ZMK_BLE=n' build/noirix44_dongle_esb/zephyr/.config || grep -qx '# CONFIG_ZMK_BLE is not set' build/noirix44_dongle_esb/zephyr/.config
-          grep -q 'zmk,esb-self' build/noirix44_left_esb/zephyr/zephyr.dts
+          grep -qx 'CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y' build/noirix44_left_host/zephyr/.config
+          grep -qx '# CONFIG_ZMK_SPLIT_ROLE_CENTRAL is not set' build/noirix44_left_slot_a/zephyr/.config
+          grep -qx '# CONFIG_ZMK_SPLIT_ROLE_CENTRAL is not set' build/noirix44_right_esb/zephyr/.config
+          grep -qx 'CONFIG_NOIRIX44_DUAL_MODE=y' build/noirix44_left_slot_a/zephyr/.config
+          grep -qx 'CONFIG_NOIRIX44_DUAL_TARGET=0' build/noirix44_left_slot_a/zephyr/.config
+          grep -qx 'CONFIG_NOIRIX44_DUAL_MODE=y' build/noirix44_left_host/zephyr/.config
+          grep -qx 'CONFIG_NOIRIX44_DUAL_TARGET=1' build/noirix44_left_host/zephyr/.config
+          grep -qx 'CONFIG_NOIRIX44_ESB_RETARGET=y' build/noirix44_right_esb/zephyr/.config
+          grep -q 'zmk,esb-self' build/noirix44_left_slot_a/zephyr/zephyr.dts
           grep -q 'zmk,esb-self' build/noirix44_right_esb/zephyr/zephyr.dts
+          grep -q 'noirix44_dual_matrix_event' dependencies/zmk/app/src/physical_layouts.c
           echo "ESB configuration verified"
 
       - name: Collect firmware
         if: success()
         run: |
+          set -e
           mkdir -p firmware
           cp build/noirix44_dongle_esb/zephyr/zmk.uf2 firmware/noirix44_dongle_esb.uf2
-          cp build/noirix44_left_esb/zephyr/zmk.uf2 firmware/noirix44_left_esb.uf2
           cp build/noirix44_right_esb/zephyr/zmk.uf2 firmware/noirix44_right_esb.uf2
           cp build/settings_reset_nrfmicro/zephyr/zmk.uf2 firmware/settings_reset_nrfmicro.uf2
           cp build/settings_reset_nice_nano/zephyr/zmk.uf2 firmware/settings_reset_nice_nano.uf2
           ls -l firmware
+
+      - name: Report image sizes
+        if: success()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import urllib.parse
+          lines = []
+          for d in ["noirix44_dongle_esb", "noirix44_left_slot_a", "noirix44_left_host", "noirix44_right_esb"]:
+              for name in ["zephyr.bin", "zmk.uf2"]:
+                  f = Path(f"build/{d}/zephyr/{name}")
+                  if f.exists():
+                      lines.append(f"{d}/{name}: {f.stat().st_size}")
+          for f in sorted(Path("firmware").glob("*")):
+              if f.is_file():
+                  lines.append(f"firmware/{f.name}: {f.stat().st_size}")
+          print("::warning title=image sizes::" + urllib.parse.quote("\n".join(lines), safe=""))
+          PY
 
       - name: Upload firmware
         if: success()

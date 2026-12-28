@@ -1,6 +1,11 @@
 # Noirix44 ESB build matrix.
 # Boards use ZMK main naming (joric/nrfmicro and nicekeyboards/nice_nano).
 # dongle_display is vendored under boards/shields/dongle_display and is ESB-adapted.
+#
+# Left half ships as a dual-image package (selector + slot A + slot B):
+#   slot A = ESB peripheral to the dongle (dongle mode)
+#   slot B = standalone host (ESB central for the right half, USB HID)
+# dual/package.py assembles the package in the workflow.
 
 include:
   - board: nice_nano//zmk
@@ -10,8 +15,14 @@ include:
     cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
 
   - board: nrfmicro/nrf52840/zmk
-    shield: noirix44_peripheral_left
-    artifact: noirix44_left_esb
+    shield: noirix44_left_slot_a
+    artifact: noirix44_left_slot_a
+
+  - board: nrfmicro/nrf52840/zmk
+    shield: noirix44_host
+    snippet: studio-rpc-usb-uart
+    artifact: noirix44_left_host
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
 
   - board: nrfmicro/nrf52840/zmk
     shield: noirix44_peripheral_right

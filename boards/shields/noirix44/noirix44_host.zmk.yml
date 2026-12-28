@@ -1,0 +1,7 @@
+file_format: "1"
+id: noirix44_host
+name: noirix44 host
+type: shield
+requires: [nrfmicro]
+features:
+  - keys

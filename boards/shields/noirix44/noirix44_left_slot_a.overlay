@@ -1,0 +1,44 @@
+/*
+ * Noirix44 left half, slot A (dongle mode): ESB peripheral to the dongle.
+ * Linked at 0x27000 (after the selector page); settings stay at the original
+ * 0xEC000 NVS so existing settings survive.
+ */
+#include "noirix44.dtsi"
+#include "noirix44_esb.dtsi"
+#include <behaviors/battery_history_request.dtsi>
+
+/ {
+	chosen {
+		zmk,kscan = &kscan0;
+		zmk,esb-self = &noirix44_esb_left;
+	};
+
+	kscan0: kscan {
+		compatible = "zmk,kscan-gpio-matrix";
+		label = "KSCAN";
+		wakeup-source;
+		diode-direction = "col2row";
+	};
+};
+
+&kscan0 {
+	row-gpios
+		= <&gpio0 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		, <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		, <&gpio0 9 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		, <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+		;
+	col-gpios
+		= <&gpio0 10 GPIO_ACTIVE_HIGH>
+		, <&gpio1 6 GPIO_ACTIVE_HIGH>
+		, <&gpio0 29 GPIO_ACTIVE_HIGH>
+		, <&gpio0 8 GPIO_ACTIVE_HIGH>
+		, <&gpio0 6 GPIO_ACTIVE_HIGH>
+		, <&gpio0 31 GPIO_ACTIVE_HIGH>
+		;
+};
+
+/* Slot A: 0x27000..0x66FFF (256 KiB). */
+&code_partition {
+	reg = <0x00027000 0x00040000>;
+};

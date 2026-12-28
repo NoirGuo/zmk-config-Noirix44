@@ -1,29 +1,57 @@
 <img src="keymap-drawer/noirix44.svg" >
 
-## ESB 模式（`esb` 分支，M1：Dongle 三端）
+## ESB 模式（`esb` 分支）
 
 本分支把 Noirix44 的分体链路从 BLE 换成了 Nordic ESB（2.4 GHz，硬件 ACK 重传），
-ZMK 基线同步升到 cormoran `main+dya` + Zephyr 4.1。当前只包含 **Dongle 模式**：
-dongle 为 ESB 中心（central），左右手为 ESB 外设（peripheral），全程没有 BLE 角色。
+ZMK 基线同步升到 cormoran `main+dya` + Zephyr 4.1。
 
-| 产物 | 目标 | 说明 |
+- **Dongle 模式**（M1）：dongle 为 ESB 中心（central），左右手为 ESB 外设，dongle 仅 USB 连电脑。
+- **独立模式**（M2a）：左手切到内置的独立主机镜像（ESB 中心收右手 + USB 连电脑），dongle 不参与。
+
+| 产物 | 刷到 | 说明 |
 | --- | --- | --- |
-| `noirix44_dongle_esb.uf2` | dongle（nice_nano_v2 + OLED 屏） | ESB 中心，USB HID 连电脑，保留屏幕 |
-| `noirix44_left_esb.uf2` | 左手（nrfmicro，S140 启动器） | ESB 外设，pipe 0 |
-| `noirix44_right_esb.uf2` | 右手（nrfmicro，S140 启动器） | ESB 外设，pipe 1 |
+| `noirix44_dongle_esb.uf2` | dongle（nice_nano_v2 + OLED 屏） | ESB 中心，USB HID，屏幕显示 `L/R` 电量与 `ESB` 链路状态 |
+| `noirix44_left_dual.uf2` | 左手（nrfmicro） | **双镜像包**：选择器 + slot A（dongle 模式外设）+ slot B（独立主机） |
+| `noirix44_right_esb.uf2` | 右手（nrfmicro） | ESB 外设，自动在 dongle / 左手主机两套地址间跟随 |
 | `settings_reset_nrfmicro.uf2` / `settings_reset_nice_nano.uf2` | 对应主控 | 仅在需要清空设置时使用 |
 
 三端必须同时换成 ESB 固件，不能与旧 BLE 分体固件混用。
 
 无线参数在 `boards/shields/noirix44/noirix44_esb.dtsi`：
-base-address `C4 7E 91 3A`，左 prefix `0x5B`，右 prefix `0xB7`，
-跳频信道 `48..52`（72–82），锚点 `49 4D 52`。三端必须编译同一份节点。
+dongle / 左右手共用 base-address `C4 7E 91 3A`，左 prefix `0x5B`，右 prefix `0xB7`，
+跳频信道 `48..52`（72–82），锚点 `49 4D 52`。
+独立主机镜像（`noirix44_host.overlay`）用另一套 base-address `D3 5A 8E 27`，其余相同。
 
 屏幕（`boards/shields/dongle_display/`，内嵌自 englmaxi/zmk-dongle-display main 分支并做了 ESB 适配）：
 
 - 电量只显示左右手两格，分别带 `L` / `R` 前缀（dongle 自身电量不显示）；
-- 原 BLE 图标位置改为显示 ESB 链路状态（收到包且未在搜索频道 = 对勾）；
+- 蓝牙图标组换成 `ESB` 文字 + 单一 ✓/✗ 图标（已连 / 未连）；
 - 层名、WPM、修饰键、HID 指示、bongo cat 保持原样。
+
+## 独立模式（M2a：左手主机，USB 输出）
+
+**切换方法**：左手**第一排第 1 键（ESC 位置）+ 第 6 键（T 位置）同时按住 ≥ 2 秒后松开**。
+矩阵层识别，不依赖当前层 / 键位 / 无线连接；触发后写模式日志并重启进入另一模式。
+
+- **Dongle 模式 → 独立模式**：拔掉 dongle → 左手按组合键 → 左手重启进 slot B（主机）→ 右手约 2.5 秒内自动改发左手地址。
+- **独立模式 → Dongle 模式**：插回 dongle → 左手按组合键 → 左手重启回 slot A（外设）→ 右手约 2.5 秒内自动改发 dongle 地址。
+- 独立模式下 dongle 必须断电/拔掉，否则右手仍会被 dongle 应答而留在 dongle 地址。
+- 组合键期间只有第 6 键（T）会被吞掉；第 1 键（ESC）的按下在配对成立前已经发出，松开时会正常打出一次 ESC。
+- 当前 M2a 的左手主机仅 **USB** 输出；BLE 多通道（`BT_SEL` 切换多台电脑/手机）排在 M2b，在本双镜像上追加。
+
+### 左手 Flash 布局（`src/noirix44_dual.h`）
+
+| 区域 | 地址 | 大小 | 用途 |
+| --- | --- | --- | --- |
+| 选择器 | `0x26000–0x26FFF` | 4 KiB | 启动时读模式日志、校验向量+CRC 后跳 slot；表在 `0x26F00` |
+| slot A | `0x27000–0x66FFF` | 256 KiB | dongle 模式外设镜像 |
+| slot B | `0x67000–0xE6FFF` | 512 KiB | 独立主机镜像 |
+| slot B 设置 | `0xE7000–0xEAFFF` | 16 KiB | 独立模式 NVS |
+| 模式日志 | `0xEB000–0xEBFFF` | 4 KiB | `{magic|mode, ~(...)}` 记录 |
+| slot A 设置 | `0xEC000–0xF3FFF` | 32 KiB | 原 ZMK NVS（保留既有设置） |
+| 启动器 | `0xF4000–0xFFFFF` | 48 KiB | Adafruit nRF52 UF2 bootloader（不改动） |
+
+选择器在两种镜像都校验失败时写 `GPREGRET=0x57` 复位，请 bootloader 进入 UF2 烧录模式。
 
 ## 本地构建
 
@@ -31,11 +59,22 @@ base-address `C4 7E 91 3A`，左 prefix `0x5B`，右 prefix `0xB7`，
 west init -l config
 west update --narrow
 west zephyr-export
+python3 scripts/patch_esb_module.py dependencies/zmk-feature-split-esb
+python3 scripts/patch_zmk.py dependencies/zmk/app
 west zmk-build --build-yaml build.yaml -d ./build -q
+
+# 左手选择器 + 双镜像打包
+arm-zephyr-eabi-gcc -std=c11 -Os -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin \
+  -fno-stack-protector -ffunction-sections -fdata-sections -nostdlib -Wall -Wextra -Werror \
+  -Wl,--gc-sections -T dual/selector.ld dual/selector.c -o build/selector.elf
+arm-zephyr-eabi-objcopy -O binary build/selector.elf build/selector.bin
+python3 dual/package.py build/selector.bin build/noirix44_left_slot_a/zephyr/zmk.uf2 \
+  build/noirix44_left_host/zephyr/zmk.uf2 firmware/noirix44_left_dual.uf2
 ```
 
 依赖项目（zmk / zephyr / sdk-nrf / nrfxlib / 各模块）由 `config/west.yml` 的
 `path-prefix: dependencies` 统一拉到 `dependencies/` 下，不会与仓库自身的
 `zephyr/`（模块声明目录）冲突。
 
-CI（`.github/workflows/build.yml`）执行同样的命令并校验各镜像的 `.config` / `zephyr.dts`。
+CI（`.github/workflows/build.yml`）执行同样的命令，校验各镜像的 `.config` / `zephyr.dts`，
+并把左手双镜像打包为 `noirix44_left_dual.uf2`。
