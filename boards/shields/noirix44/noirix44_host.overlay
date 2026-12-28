@@ -60,3 +60,9 @@
 		};
 	};
 };
+
+/* SoftDevice Controller HCI for the BLE host link (ZMK_BLE=y). */
+&bt_hci_controller {
+	compatible = "nordic,bt-hci-sdc";
+	status = "okay";
+};

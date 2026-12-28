@@ -1,0 +1,91 @@
+# Dependency manifest for the standalone-host image build only.
+#
+# The host half runs the SoftDevice Controller next to ESB, so this workspace
+# uses the Zephyr 4.1 compatible NCS forks the reference dual-mode config
+# validated:
+#   - badjeff/sdk-nrf: upstream NCS v3.1.1 + the Zephyr 4.1/ESB patches
+#     (module's `west patch` list is already baked in) + MPSL dynamic IRQ hooks
+#   - nrfxlib @ dfadf17: SDC/MPSL built for Zephyr 4.1
+#   - NCS mbedtls + oberon-psa-crypto for CONFIG_NRF_SECURITY
+# All other projects match west-dependency.yml.
+manifest:
+  version: 1.2
+  remotes:
+    - name: cormoran
+      url-base: https://github.com/cormoran
+    - name: damex
+      url-base: https://github.com/damex
+    - name: nrfconnect
+      url-base: https://github.com/nrfconnect
+    - name: badjeff
+      url-base: https://github.com/badjeff
+  defaults:
+    remote: cormoran
+    revision: main
+  projects:
+    - name: zmk-west-commands
+      revision: v1.0.0
+      import: true
+    - name: zmk
+      revision: main+dya
+      import: app/west.yml
+      clone-depth: 1
+    - name: zephyr
+      revision: v4.1.0+zmk-fixes+nrf-half-duplex-uart
+      clone-depth: 1
+      import:
+        name-blocklist:
+          - ci-tools
+          - hal_altera
+          - hal_cypress
+          - hal_infineon
+          - hal_microchip
+          - hal_nxp
+          - hal_openisa
+          - hal_xtensa
+          - hal_st
+          - hal_ti
+          - loramac-node
+          - mcuboot
+          - mcumgr
+          - net-tools
+          - openthread
+          - edtt
+          - trusted-firmware-m
+          - chre
+    - name: zmk-module-battery-history
+      clone-depth: 1
+    - name: zmk-module-settings-rpc
+      import: true
+      clone-depth: 1
+    - name: zmk-module-runtime-input-processor
+      clone-depth: 1
+    - name: zmk-feature-split-esb
+      remote: damex
+      revision: ca139eb679ffb091d04943a5bcb383c44c5af556
+      clone-depth: 1
+    - name: sdk-nrf
+      remote: badjeff
+      revision: 79530ea5fcd3ead0df25638e9df979c3d71a5c63
+      path: nrf
+      clone-depth: 1
+    - name: nrfxlib
+      remote: nrfconnect
+      repo-path: sdk-nrfxlib
+      revision: dfadf17305d8f000eda9aa74a5b9ff1c5647a23e
+      path: nrfxlib
+      clone-depth: 1
+    - name: oberon-psa-crypto
+      remote: nrfconnect
+      repo-path: sdk-oberon-psa-crypto
+      revision: ncs-v3.1.1
+      path: modules/crypto/oberon-psa-crypto
+      clone-depth: 1
+    - name: mbedtls
+      remote: nrfconnect
+      repo-path: sdk-mbedtls
+      revision: ncs-v3.1.1
+      path: modules/crypto/mbedtls
+      clone-depth: 1
+  self:
+    path: config

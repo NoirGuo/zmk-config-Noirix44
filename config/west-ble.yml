@@ -1,0 +1,6 @@
+manifest:
+  self:
+    path: config
+    import:
+      file: west-ble-dependency.yml
+      path-prefix: dependencies

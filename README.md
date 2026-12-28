@@ -6,7 +6,7 @@
 ZMK 基线同步升到 cormoran `main+dya` + Zephyr 4.1。
 
 - **Dongle 模式**（M1）：dongle 为 ESB 中心（central），左右手为 ESB 外设，dongle 仅 USB 连电脑。
-- **独立模式**（M2a）：左手切到内置的独立主机镜像（ESB 中心收右手 + USB 连电脑），dongle 不参与。
+- **独立模式**（M2a/M2b）：左手切到内置的独立主机镜像（ESB 中心收右手，USB 或 BLE 连电脑），dongle 不参与。
 
 | 产物 | 刷到 | 说明 |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ dongle / 左右手共用 base-address `C4 7E 91 3A`，左 prefix `0x5B`，右 pr
 - 蓝牙图标组换成 `ESB` 文字 + 单一 ✓/✗ 图标（已连 / 未连）；
 - 层名、WPM、修饰键、HID 指示、bongo cat 保持原样。
 
-## 独立模式（M2a：左手主机，USB 输出）
+## 独立模式（左手主机：USB + BLE 多通道）
 
 **切换方法**：左手**第一排第 1 键（ESC 位置）+ 第 6 键（T 位置）同时按住 ≥ 2 秒后松开**。
 矩阵层识别，不依赖当前层 / 键位 / 无线连接；触发后写模式日志并重启进入另一模式。
@@ -37,7 +37,11 @@ dongle / 左右手共用 base-address `C4 7E 91 3A`，左 prefix `0x5B`，右 pr
 - **独立模式 → Dongle 模式**：插回 dongle → 左手按组合键 → 左手重启回 slot A（外设）→ 右手约 2.5 秒内自动改发 dongle 地址。
 - 独立模式下 dongle 必须断电/拔掉，否则右手仍会被 dongle 应答而留在 dongle 地址。
 - 组合键期间只有第 6 键（T）会被吞掉；第 1 键（ESC）的按下在配对成立前已经发出，松开时会正常打出一次 ESC。
-- 当前 M2a 的左手主机仅 **USB** 输出；BLE 多通道（`BT_SEL` 切换多台电脑/手机）排在 M2b，在本双镜像上追加。
+- 左手主机同时支持 **USB** 与 **BLE** 输出（`OUT_TOG` 切换输出端点），BLE 沿用原来的 **5 个配对通道**：
+  层 3 的 `BT_SEL 0/1/2`、`BT_CLR`、`OUT_TOG` 键位原样可用。首次使用蓝牙前，在独立模式下用
+  `BT_SEL` 选中通道并让电脑/手机搜索 `Noirix44` 配对即可。
+- 主机镜像里 BLE 控制器（SoftDevice Controller）与 ESB 中心共用 RADIO：ESB 通过 MPSL 时隙
+  授权运行（`src/coexist/`、`scripts/patch_esb_coexist.py`），BLE 连接事件优先，ESB 在间隙收发。
 
 ### 左手 Flash 布局（`src/noirix44_dual.h`）
 
@@ -61,7 +65,15 @@ west update --narrow
 west zephyr-export
 python3 scripts/patch_esb_module.py dependencies/zmk-feature-split-esb
 python3 scripts/patch_zmk.py dependencies/zmk/app
+# 仅 ESB 目标（dongle / 左手 slot A / 右手 / settings_reset），不含左手主机
 west zmk-build --build-yaml build.yaml -d ./build -q
+
+# 左手独立主机需要带 BLE 控制器（SDC）的依赖集，单独一个工作区构建：
+#   cp config/west-ble.yml config/west.yml
+#   west init -l config && west update --narrow && west zephyr-export
+#   python3 scripts/patch_zmk.py dependencies/zmk/app
+#   python3 scripts/patch_esb_coexist.py dependencies/zmk-feature-split-esb dependencies/nrf
+#   west zmk-build --build-yaml build.yaml --artifact noirix44_left_host -d ./build -q
 
 # 左手选择器 + 双镜像打包
 arm-zephyr-eabi-gcc -std=c11 -Os -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin \

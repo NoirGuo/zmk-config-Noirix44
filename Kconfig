@@ -11,3 +11,7 @@ config NOIRIX44_DUAL_TARGET
 config NOIRIX44_ESB_RETARGET
     bool "Noirix44 right half: switch ESB target base address between dongle and left host"
     default n
+
+config NOIRIX44_ESB_COEXIST
+    bool "Noirix44 standalone host: share RADIO between BLE (SDC) and ESB via MPSL timeslots"
+    default n
