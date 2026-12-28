@@ -16,8 +16,8 @@ int esb_link_retarget_base(const uint8_t addr[4]) {
     if (atomic_get(&link_ready) == 0) {
         return -EAGAIN;
     }
-    memcpy(base_address, addr, sizeof(base_address));
     (void)esb_link_set_enabled(false);
+    memcpy(base_address, addr, sizeof(base_address));
     int acquire_error = esb_link_hfclk_acquire();
     if (acquire_error) {
         return acquire_error;
@@ -30,6 +30,10 @@ int esb_link_retarget_base(const uint8_t addr[4]) {
     return 0;
 }
 #endif
+"""
+
+RETARGET_PROTOTYPE = """/* Noirix44: retarget the link to another base address at runtime. */
+int esb_link_retarget_base(const uint8_t addr[4]);
 """
 
 
@@ -45,10 +49,16 @@ def replace_once(path, old, new):
 def main(module):
     module = Path(module)
     esb_link = module / "src" / "esb_link.c"
+    esb_link_h = module / "src" / "esb_link.h"
     replace_once(
         esb_link,
         "#include <zephyr/kernel.h>\n",
         "#include <zephyr/kernel.h>\n#include <string.h>\n",
+    )
+    replace_once(
+        esb_link_h,
+        "#if !defined(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)\n",
+        "#if !defined(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)\n" + RETARGET_PROTOTYPE,
     )
     replace_once(
         esb_link,

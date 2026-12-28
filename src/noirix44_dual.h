@@ -14,6 +14,7 @@
  */
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define NOIRIX44_SELECTOR_START 0x26000u
@@ -44,3 +45,7 @@ struct noirix44_image_table {
     uint32_t reserved;
     struct noirix44_image_descriptor image[2];
 };
+
+/* Mode-switch chord hook, called from the patched ZMK matrix path
+ * (scripts/patch_zmk.py). Returns true when the event is consumed. */
+bool noirix44_dual_matrix_event(uint32_t row, uint32_t col, bool pressed);
