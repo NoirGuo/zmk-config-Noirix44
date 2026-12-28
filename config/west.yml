@@ -43,10 +43,11 @@ manifest:
     - name: zmk-module-settings-rpc
       import: true
     - name: zmk-module-runtime-input-processor
-    # ESB split transport (damex). import: true pulls sdk-nrf + nrfxlib (NCS v3.1.1)
+    # ESB split transport (damex). import: true pulls sdk-nrf + nrfxlib (NCS v3.1.1).
+    # Pinned to the revision the reference config validated against cormoran main+dya.
     - name: zmk-feature-split-esb
       remote: damex
-      revision: v0.8.14
+      revision: ca139eb679ffb091d04943a5bcb383c44c5af556
       import: true
   self:
     path: config
