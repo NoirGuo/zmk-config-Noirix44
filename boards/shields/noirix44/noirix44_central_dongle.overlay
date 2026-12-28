@@ -1,4 +1,5 @@
 #include "noirix44.dtsi"
+#include "noirix44_esb.dtsi"
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
 #include <behaviors/battery_history_request.dtsi>

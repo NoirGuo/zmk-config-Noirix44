@@ -1,24 +1,26 @@
-# This file generates the GitHub Actions matrix
-# For simple board + shield combinations, add them
-# to the top level board and shield arrays, for more
-# control, add individual board + shield combinations to
-# board: [ "nice_nano_v2" ]
-# shield: [ "corne_left", "corne_right" ]
-# include:
-#   - board: bdn9_rev2
-#   - board: nice_nano_v2
-
+# Noirix44 ESB build matrix.
+# Boards use ZMK main naming (joric/nrfmicro and nicekeyboards/nice_nano).
+# dongle_display is vendored under boards/shields/dongle_display and is ESB-adapted.
 
 include:
-  - board: nrfmicro_13
-    shield: noirix44_peripheral_left
-  - board: nrfmicro_13
-    shield: noirix44_peripheral_right
-  - board: nrfmicro_13
-    shield: settings_reset
-  - board: nice_nano_v2
+  - board: nice_nano//zmk
     shield: noirix44_central_dongle dongle_display
     snippet: studio-rpc-usb-uart
+    artifact: noirix44_dongle_esb
     cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
-  - board: nice_nano_v2
+
+  - board: nrfmicro/nrf52840/zmk
+    shield: noirix44_peripheral_left
+    artifact: noirix44_left_esb
+
+  - board: nrfmicro/nrf52840/zmk
+    shield: noirix44_peripheral_right
+    artifact: noirix44_right_esb
+
+  - board: nrfmicro/nrf52840/zmk
     shield: settings_reset
+    artifact: settings_reset_nrfmicro
+
+  - board: nice_nano//zmk
+    shield: settings_reset
+    artifact: settings_reset_nice_nano

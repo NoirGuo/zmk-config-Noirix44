@@ -1,10 +1,12 @@
 #include "noirix44.dtsi"
+#include "noirix44_esb.dtsi"
 #include <behaviors/battery_history_request.dtsi>
 
 / {
 	chosen {
 
 		zmk,kscan = &kscan0;
+		zmk,esb-self = &noirix44_esb_left;
 
 	};
 

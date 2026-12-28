@@ -1,0 +1,34 @@
+/*
+ * Noirix44 ESB link. Shared by the dongle (central) and both halves
+ * (peripherals): every device must compile this exact node, otherwise the
+ * packets are rejected (config mismatch).
+ *
+ * On-air address = prefix byte + 4-byte base address (address-length 5).
+ * This base address and hop pool are Noirix44's own; they intentionally differ
+ * from the reference velvet configuration so both can run side by side.
+ */
+/ {
+    esb_link {
+        compatible = "zmk,split-esb";
+        base-address = [C4 7E 91 3A];
+        hop-channels = [48 49 4A 4B 4C 4D 4E 4F 50 52];
+        hop-anchors = [49 4D 52];
+        hop-min-active = <6>;
+        hop-window-ms = <32>;
+        idle-keepalive-ms = <128>;
+        peripheral-timeout-ms = <700>;
+        tx-power-dbm = <4>;
+        peripherals {
+            noirix44_esb_left: peripheral_left {
+                pipe = <0>;
+                prefix = <0x5B>;
+                reply-queue-depth = <4>;
+            };
+            noirix44_esb_right: peripheral_right {
+                pipe = <1>;
+                prefix = <0xB7>;
+                reply-queue-depth = <4>;
+            };
+        };
+    };
+};
