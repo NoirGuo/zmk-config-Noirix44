@@ -34,4 +34,8 @@ west zephyr-export
 west zmk-build --build-yaml build.yaml -d ./build -q
 ```
 
+依赖项目（zmk / zephyr / sdk-nrf / nrfxlib / 各模块）由 `config/west.yml` 的
+`path-prefix: dependencies` 统一拉到 `dependencies/` 下，不会与仓库自身的
+`zephyr/`（模块声明目录）冲突。
+
 CI（`.github/workflows/build.yml`）执行同样的命令并校验各镜像的 `.config` / `zephyr.dts`。

@@ -1,0 +1,4 @@
+# west workspace build artifacts (created by `west init -l config` + `west update`)
+/.west/
+build/
+/dependencies/
