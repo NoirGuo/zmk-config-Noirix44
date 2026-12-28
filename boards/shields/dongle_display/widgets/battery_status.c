@@ -142,6 +142,7 @@ static struct battery_state peripheral_battery_status_get_state(const zmk_event_
     };
 }
 
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_DONGLE_BATTERY)
 static struct battery_state central_battery_status_get_state(const zmk_event_t *eh) {
     const struct zmk_battery_state_changed *ev = as_zmk_battery_state_changed(eh);
     return (struct battery_state) {
@@ -152,13 +153,19 @@ static struct battery_state central_battery_status_get_state(const zmk_event_t *
 #endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
     };
 }
+#endif /* IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_DONGLE_BATTERY) */
 
 static struct battery_state battery_status_get_state(const zmk_event_t *eh) { 
     if (as_zmk_peripheral_battery_state_changed(eh) != NULL) {
         return peripheral_battery_status_get_state(eh);
-    } else {
-        return central_battery_status_get_state(eh);
     }
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_DONGLE_BATTERY)
+    return central_battery_status_get_state(eh);
+#else
+    /* The dongle's own battery is not shown. Never let central battery state
+     * fall into source 0: on Noirix44 that is the left half's slot. */
+    return (struct battery_state){ .source = UINT8_MAX };
+#endif
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_dongle_battery_status, struct battery_state,
