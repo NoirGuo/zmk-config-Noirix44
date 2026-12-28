@@ -40,15 +40,36 @@ jobs:
           from pathlib import Path
           import urllib.parse
 
+          def annotate(title, text):
+              msg = urllib.parse.quote(text, safe="")
+              print(f"::error title={title}::{msg}")
+
           logs = sorted(Path("build").glob("*/stdout_and_stderr.log"))
           if not logs:
-              print("::error title=build::no build/*/stdout_and_stderr.log produced")
+              annotate("build", "no build/*/stdout_and_stderr.log produced")
           for f in logs:
               lines = [l for l in f.read_text(errors="replace").splitlines() if l.strip()]
               if not lines:
                   continue
-              msg = urllib.parse.quote("\n".join(lines[-25:]), safe="")
-              print(f"::error title={f}::{msg}")
+              annotate(str(f), "\n".join(lines[-25:]))
+
+          # Diagnostics for the generated module Kconfig index (sorted Kconfig).
+          for f in sorted(Path("build").glob("*/Kconfig/Kconfig.modules")):
+              lines = f.read_text(errors="replace").splitlines()
+              lo = max(0, 295)
+              hi = min(len(lines), 325)
+              body = "\n".join(f"{i+1}: {lines[i]}" for i in range(lo, hi))
+              annotate(f"{f} around line 311", body)
+              break
+          PY
+          (west list -f '{name} {path}' 2>/dev/null || true) | sort > /tmp/modules.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import urllib.parse
+          p = Path("/tmp/modules.txt")
+          if p.exists():
+              msg = urllib.parse.quote(p.read_text()[:3000], safe="")
+              print(f"::error title=west projects::{msg}")
           PY
 
       - name: Check ESB configuration of the built images
