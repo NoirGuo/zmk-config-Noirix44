@@ -15,8 +15,8 @@
  */
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
-#include <zephyr/devicetree.h>
 #include <zephyr/drivers/flash.h>
+#include <zephyr/storage/flash_map.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/reboot.h>
 
@@ -25,6 +25,11 @@
 #include "../src/noirix44_dual.h"
 
 LOG_MODULE_REGISTER(noirix44_dual, CONFIG_ZMK_LOG_LEVEL);
+
+BUILD_ASSERT(FIXED_PARTITION_OFFSET(noirix44_mode_journal) == NOIRIX44_MODE_JOURNAL,
+             "mode journal partition must sit at NOIRIX44_MODE_JOURNAL");
+BUILD_ASSERT(FIXED_PARTITION_SIZE(noirix44_mode_journal) == NOIRIX44_PAGE_SIZE,
+             "mode journal partition must be one page");
 
 #define CHORD_HOLD_MS 2000
 
@@ -48,7 +53,7 @@ static K_WORK_DEFINE(switch_work, switch_work_fn);
 
 static void switch_work_fn(struct k_work *work) {
     ARG_UNUSED(work);
-    const struct device *flash = DEVICE_DT_GET(DT_NODELABEL(flash0));
+    const struct device *flash = FIXED_PARTITION_DEVICE(noirix44_mode_journal);
     if (!device_is_ready(flash)) {
         LOG_ERR("mode journal flash not ready");
         return;

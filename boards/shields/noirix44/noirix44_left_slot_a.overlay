@@ -42,3 +42,13 @@
 &code_partition {
 	reg = <0x00027000 0x00040000>;
 };
+
+/* Mode journal page (selector reads it at boot, mode_switch writes it). */
+&flash0 {
+	partitions {
+		noirix44_mode_journal: partition@eb000 {
+			label = "noirix44-mode-journal";
+			reg = <0x000eb000 0x00001000>;
+		};
+	};
+};
