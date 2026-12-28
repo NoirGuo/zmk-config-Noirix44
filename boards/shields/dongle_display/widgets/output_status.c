@@ -21,6 +21,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #  include <zmk/events/ble_active_profile_changed.h>
 #  include <zmk/ble.h>
 #endif
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_ESB) && !IS_ENABLED(CONFIG_ZMK_BLE)
+#  include <zmk_split_esb.h>
+#endif
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 LV_IMG_DECLARE(sym_usb);
@@ -78,6 +81,17 @@ static struct output_status_state get_state(const zmk_event_t *_eh) {
     st.active_profile_index     = zmk_ble_active_profile_index();
     st.active_profile_connected = zmk_ble_active_profile_is_connected();
     st.active_profile_bonded    = !zmk_ble_active_profile_is_open();
+#elif IS_ENABLED(CONFIG_ZMK_SPLIT_ESB)
+    /* ESB dongle: the "ESB" glyph shows one binary state, link up or down.
+     * rssi_dbm stays 0 until the first packet arrives; searching means the
+     * link is degraded and hunting for a channel, which counts as down. */
+    {
+        struct zmk_split_esb_status esb_status;
+        zmk_split_esb_get_status(&esb_status);
+        st.active_profile_index     = 0;
+        st.active_profile_connected = (esb_status.rssi_dbm != 0) && !esb_status.searching;
+        st.active_profile_bonded    = true;
+    }
 #else
     /* No BLE host link on this build (ESB-only dongle): the Bluetooth glyphs
      * stay hidden in init(), so these values are never rendered. */
@@ -167,11 +181,13 @@ static void set_status_symbol(lv_obj_t *widget, struct output_status_state state
         lv_img_set_src(usb_hid_status, &sym_nok);
     }
 
+#if IS_ENABLED(CONFIG_ZMK_BLE)
     if (state.active_profile_index < (sizeof(sym_num) / sizeof(lv_img_dsc_t *))) {
         lv_img_set_src(bt_number, sym_num[state.active_profile_index]);
     } else {
         lv_img_set_src(bt_number, &sym_nok);
     }
+#endif
     
     if (state.active_profile_bonded) {
         if (state.active_profile_connected) {
@@ -197,6 +213,21 @@ ZMK_SUBSCRIPTION(widget_output_status, zmk_ble_active_profile_changed);
 #endif
 ZMK_SUBSCRIPTION(widget_output_status, zmk_usb_conn_state_changed);
 
+/* An ESB-only central receives no ZMK event when the air link comes up or
+ * drops, so refresh the link state on a timer through the listener helpers
+ * this macro generated. Only the binary connected state is rendered. */
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_ESB) && !IS_ENABLED(CONFIG_ZMK_BLE)
+static void esb_refresh_work_fn(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(esb_refresh_work, esb_refresh_work_fn);
+static void esb_refresh_work_fn(struct k_work *work) {
+    if (zmk_display_is_initialized()) {
+        widget_output_status_refresh_state(NULL);
+        k_work_submit_to_queue(zmk_display_work_q(), &widget_output_status_work);
+    }
+    k_work_reschedule(k_work_delayable_from_work(work), K_MSEC(500));
+}
+#endif
+
 int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
 
@@ -209,9 +240,17 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
     lv_obj_t *usb_hid_status = lv_img_create(widget->obj);
     lv_obj_align_to(usb_hid_status, usb, LV_ALIGN_BOTTOM_LEFT, 2, -7);
 
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_ESB) && !IS_ENABLED(CONFIG_ZMK_BLE)
+    /* ESB dongle: the Bluetooth+number+status group becomes an "ESB" label
+     * with a single ok/nok icon to its right (link up or down). */
+    lv_obj_t *bt = lv_label_create(widget->obj);
+    lv_label_set_text(bt, "ESB");
+    lv_obj_align_to(bt, usb, LV_ALIGN_OUT_RIGHT_TOP, 5, 2);
+#else
     lv_obj_t *bt = lv_img_create(widget->obj);
     lv_obj_align_to(bt, usb, LV_ALIGN_OUT_RIGHT_TOP, 6, 0);
     lv_img_set_src(bt, &sym_bt);
+#endif
 
     lv_obj_t *bt_number = lv_img_create(widget->obj);
     lv_obj_align_to(bt_number, bt, LV_ALIGN_OUT_RIGHT_TOP, 2, 7);
@@ -219,13 +258,8 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
     lv_obj_t *bt_status = lv_img_create(widget->obj);
     lv_obj_align_to(bt_status, bt, LV_ALIGN_OUT_RIGHT_TOP, 2, 1);
 
-#if !IS_ENABLED(CONFIG_ZMK_BLE)
-    /* No BLE host transport in this build (ESB-only dongle talks to the host
-     * over USB). Showing a Bluetooth link here would claim a BLE connection
-     * that cannot exist, so keep the whole BLE glyph group hidden. */
-    lv_obj_add_flag(bt, LV_OBJ_FLAG_HIDDEN);
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_ESB) && !IS_ENABLED(CONFIG_ZMK_BLE)
     lv_obj_add_flag(bt_number, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(bt_status, LV_OBJ_FLAG_HIDDEN);
 #endif
     
     static lv_style_t style_line;
@@ -241,6 +275,9 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
     sys_slist_append(&widgets, &widget->node);
 
     widget_output_status_init();
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_ESB) && !IS_ENABLED(CONFIG_ZMK_BLE)
+    k_work_reschedule(&esb_refresh_work, K_MSEC(500));
+#endif
     return 0;
 }
 
