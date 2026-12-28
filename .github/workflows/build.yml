@@ -6,24 +6,36 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     container: zmkfirmware/zmk-build-arm:stable
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # Abort a stalled git transfer instead of hanging the job forever.
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 30
 
       - name: Init west workspace (cormoran/zmk main+dya + zephyr 4.1 + ESB deps)
+        timeout-minutes: 20
         run: |
           west init -l config
-          west update --narrow
+          ok=0
+          for i in 1 2 3; do
+            if west update --narrow; then ok=1; break; fi
+            echo "west update attempt $i failed"
+          done
+          [ "$ok" = 1 ]
           west zephyr-export
 
       # One target at a time: every configure runs `west patch clean/apply` on
       # the shared nrf/ (sdk-nrf) checkout via the ESB module, so parallel
       # targets race on that tree and fail with missing/half-applied patches.
       - name: Build every target in build.yaml (serial)
+        timeout-minutes: 30
         run: |
           set -e
           for a in noirix44_dongle_esb noirix44_left_esb noirix44_right_esb settings_reset_nrfmicro settings_reset_nice_nano; do

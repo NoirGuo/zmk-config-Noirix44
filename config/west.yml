@@ -5,6 +5,8 @@ manifest:
       url-base: https://github.com/cormoran
     - name: damex
       url-base: https://github.com/damex
+    - name: nrfconnect
+      url-base: https://github.com/nrfconnect
   defaults:
     remote: cormoran
     revision: main
@@ -40,14 +42,30 @@ manifest:
           - trusted-firmware-m
           - chre
     - name: zmk-module-battery-history
+      clone-depth: 1
     - name: zmk-module-settings-rpc
       import: true
+      clone-depth: 1
     - name: zmk-module-runtime-input-processor
-    # ESB split transport (damex). import: true pulls sdk-nrf + nrfxlib (NCS v3.1.1).
-    # Pinned to the revision the reference config validated against cormoran main+dya.
+      clone-depth: 1
+    # ESB split transport (damex), pinned to the revision the reference config
+    # validated against cormoran main+dya. Its dependencies are listed
+    # explicitly below instead of via `import: true` so they get clone-depth 1
+    # (sdk-nrf is huge; a full fetch can stall the Actions job for minutes).
     - name: zmk-feature-split-esb
       remote: damex
       revision: ca139eb679ffb091d04943a5bcb383c44c5af556
-      import: true
+      clone-depth: 1
+    - name: sdk-nrf
+      remote: nrfconnect
+      revision: v3.1.1
+      path: nrf
+      clone-depth: 1
+    - name: nrfxlib
+      remote: nrfconnect
+      repo-path: sdk-nrfxlib
+      revision: v3.1.1
+      path: nrfxlib
+      clone-depth: 1
   self:
     path: config
