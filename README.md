@@ -46,7 +46,8 @@ SCK P0.17 / MOSI P0.20 / CS P1.00 / DC P0.24 / RST P0.22 / BL P0.11，与 SH1106
 - 组合键期间只有第 6 键（T）会被吞掉；第 1 键（ESC）的按下在配对成立前已经发出，松开时会正常打出一次 ESC。
 - 左手主机同时支持 **USB** 与 **BLE** 输出（`OUT_TOG` 切换输出端点），BLE 沿用原来的 **5 个配对通道**：
   层 3 的 `BT_SEL 0/1/2`、`BT_CLR`、`OUT_TOG` 键位原样可用。首次使用蓝牙前，在独立模式下用
-  `BT_SEL` 选中通道并让电脑/手机搜索 `Noirix44` 配对即可。
+  `BT_SEL` 选中通道并让电脑/手机搜索 `Noirix44` 配对即可。多台已配对设备可同时保持连接
+  （`BT_MAX_CONN=5`），`BT_SEL` 只切换当前输出目标，无需先断开旧设备。
 - 主机镜像里 BLE 控制器（SoftDevice Controller）与 ESB 中心共用 RADIO：ESB 通过 MPSL 时隙
   授权运行（`src/coexist/`、`scripts/patch_esb_coexist.py`），BLE 连接事件优先，ESB 在间隙收发。
 
