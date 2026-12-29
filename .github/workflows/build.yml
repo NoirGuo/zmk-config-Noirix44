@@ -89,6 +89,7 @@ jobs:
           grep -qx 'CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y' build/noirix44_dongle_esb/zephyr/.config
           grep -qx 'CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y' build/noirix44_dongle_esb_st7789/zephyr/.config
           grep -qx 'CONFIG_NOIRIX_ST7789V_MONO=y' build/noirix44_dongle_esb_st7789/zephyr/.config
+          grep -qx 'CONFIG_SPI=y' build/noirix44_dongle_esb_st7789/zephyr/.config
           grep -qx 'CONFIG_LED_PWM=y' build/noirix44_dongle_esb_st7789/zephyr/.config
           grep -q 'noirix,st7789v-mono' build/noirix44_dongle_esb_st7789/zephyr/zephyr.dts
           if grep -q 'sinowealth,sh1106' build/noirix44_dongle_esb_st7789/zephyr/zephyr.dts; then
