@@ -228,6 +228,7 @@ jobs:
             'CONFIG_NOIRIX44_ESB_COEXIST=y' \
             'CONFIG_NOIRIX44_DUAL_MODE=y' \
             'CONFIG_NOIRIX44_DUAL_TARGET=1' \
+            'CONFIG_BT_MAX_CONN=5' \
             'CONFIG_BT_MAX_PAIRED=5'; do
             need "$s"
           done
