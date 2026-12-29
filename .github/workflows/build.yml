@@ -195,9 +195,26 @@ jobs:
 
       - name: Check host BLE + ESB coexistence configuration
         run: |
-          set -eu
+          set -u
           cfg="build/noirix44_left_host/zephyr/.config"
-          test -f "$cfg"
+          dts="build/noirix44_left_host/zephyr/zephyr.dts"
+          if [ ! -f "$cfg" ]; then
+            echo "::error title=host config::missing $cfg"
+            exit 1
+          fi
+          rc=0
+          need() {
+            if ! grep -qx "$1" "$cfg"; then
+              echo "::error title=host config::missing .config line: $1"
+              rc=1
+            fi
+          }
+          need_file() {
+            if [ ! -f "$1" ] || ! grep -q -- "$2" "$1"; then
+              echo "::error title=host check::missing '$2' in $1"
+              rc=1
+            fi
+          }
           for s in \
             'CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y' \
             'CONFIG_ZMK_SPLIT_ESB=y' \
@@ -212,16 +229,22 @@ jobs:
             'CONFIG_NOIRIX44_DUAL_MODE=y' \
             'CONFIG_NOIRIX44_DUAL_TARGET=1' \
             'CONFIG_BT_MAX_PAIRED=5'; do
-            grep -qx "$s" "$cfg"
+            need "$s"
           done
-          grep -qx '# CONFIG_ZMK_SPLIT_BLE is not set' "$cfg"
-          grep -q 'zmk,split-esb' build/noirix44_left_host/zephyr/zephyr.dts
-          grep -q 'nordic,bt-hci-sdc' build/noirix44_left_host/zephyr/zephyr.dts
-          grep -q 'noirix44_dual_matrix_event' dependencies/zmk/app/src/physical_layouts.c
-          grep -q 'noirix44_slot.inc' dependencies/zmk-feature-split-esb/src/esb_link.c
-          grep -q 'noirix44_radio_irq_seen' dependencies/nrf/subsys/esb/esb.c
-          test -f dependencies/zmk-feature-split-esb/src/timeslot.c
-          echo "host BLE + ESB configuration verified"
+          need '# CONFIG_ZMK_SPLIT_BLE is not set'
+          need_file "$dts" 'zmk,split-esb'
+          need_file "$dts" 'nordic,bt-hci-sdc'
+          need_file dependencies/zmk/app/src/physical_layouts.c 'noirix44_dual_matrix_event'
+          need_file dependencies/zmk-feature-split-esb/src/esb_link.c 'noirix44_slot.inc'
+          # The RADIO IRQ hook string is added to the module's timeslot.c, while
+          # the reply preservation / bounded shutdown patches land in sdk-nrf.
+          need_file dependencies/zmk-feature-split-esb/src/timeslot.c 'noirix44_radio_irq_seen'
+          need_file dependencies/nrf/subsys/esb/esb.c 'NOIRIX44_REPLY_PIPES'
+          need_file dependencies/nrf/subsys/esb/esb.c 'noirix44_budget'
+          if [ "$rc" = 0 ]; then
+            echo "host BLE + ESB configuration verified"
+          fi
+          exit "$rc"
 
       - name: Collect host firmware
         if: success()
