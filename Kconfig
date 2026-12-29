@@ -15,3 +15,11 @@ config NOIRIX44_ESB_RETARGET
 config NOIRIX44_ESB_COEXIST
     bool "Noirix44 standalone host: share RADIO between BLE (SDC) and ESB via MPSL timeslots"
     default n
+
+config NOIRIX_ST7789V_MONO
+    bool "Noirix44 dongle: ST7789V panel driven as a 2x-upscaled 128x64 mono display"
+    default n
+    help
+      Keeps the LVGL 1bpp 128x64 SH1106 status screen untouched and lets the
+      ST7789V driver expand every logical pixel to scale x scale RGB565 pixels
+      in the centre of the physical 240x280 panel (landscape 280x240).

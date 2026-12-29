@@ -1,0 +1,115 @@
+# Copyright (c) 2026 NoirGuo
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  ST7789V panel used as a 2x-upscaled 128x64 monochrome status display.
+  LVGL renders the same 1bpp 128x64 frame as for the SH1106 dongle; the
+  driver expands every logical pixel into scale x scale RGB565 pixels in
+  the centre of the physical panel and keeps the surrounding area black.
+
+compatible: "noirix,st7789v-mono"
+
+include: [spi-device.yaml]
+
+properties:
+  cmd-data-gpios:
+    type: phandle-array
+    required: true
+    description: Command/Data (D/C) GPIO, high = command, low = data.
+
+  reset-gpios:
+    type: phandle-array
+    description: Optional active-low reset GPIO.
+
+  width:
+    type: int
+    required: true
+    description: Physical panel width in pixels (280 for the 1.69" 240x280 panel in landscape).
+
+  height:
+    type: int
+    required: true
+    description: Physical panel height in pixels (240 for the 1.69" 240x280 panel in landscape).
+
+  logical-width:
+    type: int
+    required: true
+    description: Logical LVGL width in pixels (128).
+
+  logical-height:
+    type: int
+    required: true
+    description: Logical LVGL height in pixels (64).
+
+  scale:
+    type: int
+    required: true
+    description: Integer upscale factor applied to each logical pixel (2).
+
+  x-offset:
+    type: int
+    required: true
+    description: Column offset of the visible panel in the controller RAM.
+
+  y-offset:
+    type: int
+    required: true
+    description: Row offset of the visible panel in the controller RAM.
+
+  vcom:
+    type: int
+    required: true
+
+  gctrl:
+    type: int
+    required: true
+
+  vrhs:
+    type: int
+
+  vdvs:
+    type: int
+
+  mdac:
+    type: int
+    required: true
+
+  lcm:
+    type: int
+    required: true
+
+  colmod:
+    type: int
+    required: true
+
+  gamma:
+    type: int
+    required: true
+
+  porch-param:
+    type: uint8-array
+    required: true
+
+  cmd2en-param:
+    type: uint8-array
+    required: true
+
+  pwctrl1-param:
+    type: uint8-array
+    required: true
+
+  pvgam-param:
+    type: uint8-array
+    required: true
+
+  nvgam-param:
+    type: uint8-array
+    required: true
+
+  ram-param:
+    type: uint8-array
+    required: true
+
+  rgb-param:
+    type: uint8-array
+    required: true

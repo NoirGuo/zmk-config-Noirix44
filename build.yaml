@@ -14,6 +14,14 @@ include:
     artifact: noirix44_dongle_esb
     cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
 
+  # Same ESB dongle firmware on the 1.69" ST7789V 280x240 panel: LVGL renders
+  # the identical 128x64 1bpp screen, the driver upscales it 2x to 256x128.
+  - board: nice_nano//zmk
+    shield: noirix44_central_dongle_st7789 dongle_display
+    snippet: studio-rpc-usb-uart
+    artifact: noirix44_dongle_esb_st7789
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
+
   - board: nrfmicro/nrf52840/zmk
     shield: noirix44_left_slot_a
     artifact: noirix44_left_slot_a

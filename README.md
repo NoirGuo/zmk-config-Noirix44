@@ -11,6 +11,7 @@ ZMK 基线同步升到 cormoran `main+dya` + Zephyr 4.1。
 | 产物 | 刷到 | 说明 |
 | --- | --- | --- |
 | `noirix44_dongle_esb.uf2` | dongle（nice_nano_v2 + OLED 屏） | ESB 中心，USB HID，屏幕显示 `L/R` 电量与 `ESB` 链路状态 |
+| `noirix44_dongle_esb_st7789.uf2` | dongle（nice_nano_v2 + 1.69" ST7789V 280x240 圆角屏） | 与上一项功能完全相同；LVGL 仍渲染 128x64 单色界面，驱动按整数 2x 放大为 256x128 RGB565 居中显示（四周清黑） |
 | `noirix44_left_dual.uf2` | 左手（nrfmicro） | **双镜像包**：选择器 + slot A（dongle 模式外设）+ slot B（独立主机） |
 | `noirix44_right_esb.uf2` | 右手（nrfmicro） | ESB 外设，自动在 dongle / 左手主机两套地址间跟随 |
 | `settings_reset_nrfmicro.uf2` / `settings_reset_nice_nano.uf2` | 对应主控 | 仅在需要清空设置时使用 |
@@ -27,6 +28,12 @@ dongle / 左右手共用 base-address `C4 7E 91 3A`，左 prefix `0x5B`，右 pr
 - 电量只显示左右手两格，分别带 `L` / `R` 前缀（dongle 自身电量不显示）；
 - 蓝牙图标组换成 `ESB` 文字 + 单一 ✓/✗ 图标（已连 / 未连）；
 - 层名、WPM、修饰键、HID 指示、bongo cat 保持原样。
+
+ST7789V dongle 目标（`noirix44_central_dongle_st7789` + `dts/bindings/display/noirix,st7789v-mono.yaml`）复用同一套 128x64 组件与
+`LV_Z_BITS_PER_PIXEL=1` 配置：`display_st7789v_mono.c` 把每个逻辑像素展开成 2x2 RGB565 黑/白像素，
+写入 280x240 面板中央 256x128 区域（x=12, y=56），其余区域初始化时清黑；SPI 引脚
+SCK P0.17 / MOSI P0.20 / CS P1.00 / DC P0.24 / RST P0.22 / BL P0.11，与 SH1106 I2C 共用 P0.17/P0.20，
+因此两个 dongle 目标是互斥的独立固件。
 
 ## 独立模式（左手主机：USB + BLE 多通道）
 

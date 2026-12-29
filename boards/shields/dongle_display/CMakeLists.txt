@@ -29,4 +29,7 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM AND ((NOT CONF
         zephyr_library_sources(widgets/wpm_status.c)
         zephyr_library_sources(widgets/wpm_status_sym.c)
     endif()
+    if (CONFIG_NOIRIX_ST7789V_MONO)
+        zephyr_library_sources(display_driver/display_st7789v_mono.c)
+    endif()
 endif()

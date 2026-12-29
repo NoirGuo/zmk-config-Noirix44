@@ -44,7 +44,7 @@ jobs:
         timeout-minutes: 30
         run: |
           set -e
-          for a in noirix44_dongle_esb noirix44_left_slot_a noirix44_right_esb settings_reset_nrfmicro settings_reset_nice_nano; do
+          for a in noirix44_dongle_esb noirix44_dongle_esb_st7789 noirix44_left_slot_a noirix44_right_esb settings_reset_nrfmicro settings_reset_nice_nano; do
             echo "=== building $a ==="
             west zmk-build --build-yaml build.yaml --artifact "$a" -d ./build -q
           done
@@ -78,7 +78,7 @@ jobs:
       - name: Check ESB configuration of the built images
         run: |
           set -eu
-          for d in noirix44_dongle_esb noirix44_left_slot_a noirix44_right_esb; do
+          for d in noirix44_dongle_esb noirix44_dongle_esb_st7789 noirix44_left_slot_a noirix44_right_esb; do
             cfg="build/$d/zephyr/.config"
             test -f "$cfg"
             grep -qx 'CONFIG_ZMK_SPLIT_ESB=y' "$cfg"
@@ -87,6 +87,14 @@ jobs:
             grep -q 'zmk,split-esb' "build/$d/zephyr/zephyr.dts"
           done
           grep -qx 'CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y' build/noirix44_dongle_esb/zephyr/.config
+          grep -qx 'CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y' build/noirix44_dongle_esb_st7789/zephyr/.config
+          grep -qx 'CONFIG_NOIRIX_ST7789V_MONO=y' build/noirix44_dongle_esb_st7789/zephyr/.config
+          grep -qx 'CONFIG_LED_PWM=y' build/noirix44_dongle_esb_st7789/zephyr/.config
+          grep -q 'noirix,st7789v-mono' build/noirix44_dongle_esb_st7789/zephyr/zephyr.dts
+          if grep -q 'sinowealth,sh1106' build/noirix44_dongle_esb_st7789/zephyr/zephyr.dts; then
+            echo '::error title=st7789 dongle::SH1106 node must not exist in the ST7789 target'
+            exit 1
+          fi
           grep -qx '# CONFIG_ZMK_SPLIT_ROLE_CENTRAL is not set' build/noirix44_left_slot_a/zephyr/.config
           grep -qx '# CONFIG_ZMK_SPLIT_ROLE_CENTRAL is not set' build/noirix44_right_esb/zephyr/.config
           grep -qx 'CONFIG_NOIRIX44_DUAL_MODE=y' build/noirix44_left_slot_a/zephyr/.config
@@ -103,6 +111,7 @@ jobs:
           set -e
           mkdir -p out
           cp build/noirix44_dongle_esb/zephyr/zmk.uf2 out/noirix44_dongle_esb.uf2
+          cp build/noirix44_dongle_esb_st7789/zephyr/zmk.uf2 out/noirix44_dongle_esb_st7789.uf2
           cp build/noirix44_left_slot_a/zephyr/zmk.uf2 out/noirix44_left_slot_a.uf2
           cp build/noirix44_right_esb/zephyr/zmk.uf2 out/noirix44_right_esb.uf2
           cp build/settings_reset_nrfmicro/zephyr/zmk.uf2 out/settings_reset_nrfmicro.uf2
@@ -315,6 +324,7 @@ jobs:
           fi
           cat build/package.log
           cp out/noirix44_dongle_esb.uf2 firmware/noirix44_dongle_esb.uf2
+          cp out/noirix44_dongle_esb_st7789.uf2 firmware/noirix44_dongle_esb_st7789.uf2
           cp out/noirix44_right_esb.uf2 firmware/noirix44_right_esb.uf2
           cp out/settings_reset_nrfmicro.uf2 firmware/settings_reset_nrfmicro.uf2
           cp out/settings_reset_nice_nano.uf2 firmware/settings_reset_nice_nano.uf2
